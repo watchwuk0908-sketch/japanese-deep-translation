@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KotobaBridge - Japanese Nuance Guide</title>
+    <style>
+        /* --- デザインシステム & 変数 --- */
+        :root {
+            --bg-color: #fcf9f2;       /* 温かみのある生成り色 */
+            --primary-color: #cb4b52;  /* 象徴的な和の朱赤 */
+            --text-dark: #2c2523;      /* 柔らかい黒 */
+            --text-muted: #6b605c;     /* 補足用の茶系グレー */
+            --card-bg: #ffffff;
+            --accent-color: #eec373;   /* 柔らかな金・黄 */
+            --shadow: 0 8px 30px rgba(44, 37, 35, 0.06);
+            --radius-lg: 16px;
+            --radius-md: 8px;
+            --transition: all 0.3s ease;
+        }
+
+        /* --- リセット & ベーススタイル --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 640px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- ヘッダー・言語切り替え --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            letter-spacing: -0.5px;
+        }
+        .logo span {
+            color: var(--primary-color);
+        }
+
+        .lang-switcher {
+            background: rgba(203, 75, 82, 0.08);
+            padding: 4px;
+            border-radius: 30px;
+            display: flex;
+            gap: 4px;
+        }
+
+        .lang-btn {
+            background: none;
+            border: none;
+            padding: 6px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+
+        .lang-btn.active {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(203, 75, 82, 0.2);
+        }
+
+        /* --- 検索セクション --- */
+        .search-section {
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .search-title {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            box-shadow: var(--shadow);
+            border-radius: var(--radius-lg);
+            background: var(--card-bg);
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: var(--transition);
+        }
+
+        .search-box:focus-within {
+            border-color: var(--primary-color);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 18px 24px;
+            border: none;
+            outline: none;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            background: transparent;
+        }
+
+        .search-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .search-btn:hover {
+            background-color: #b33940;
+        }
+
+        /* --- メイン結果カード --- */
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: none; /* 初期状態は非表示 */
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ビジュアルイメージエリア */
+        .card-image-area {
+            height: 240px;
+            background-color: #f0eae1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* プロトタイプ用の和風プレビュープレースホルダー */
+        .card-image-placeholder {
+            text-align: center;
+            color: var(--text-muted);
+            z-index: 2;
+        }
+
+        .card-image-placeholder svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 8px;
+            fill: var(--primary-color);
+            opacity: 0.8;
+        }
+
+        .card-image-area::before {
+            content: "";
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background: rgba(238, 195, 115, 0.2);
+            border-radius: 50%;
+            top: -20px;
+            right: -20px;
+        }
+
+        /* カードコンテンツ */
+        .card-content {
+            padding: 32px;
+        }
+
+        .jp-word {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .jp-romaji {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            background: rgba(44, 37, 35, 0.05);
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+
+        .section-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary-color);
+            margin-top: 24px;
+            margin-bottom: 8px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-label::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 12px;
+            background-color: var(--primary-color);
+            border-radius: 2px;
+        }
+
+        .translation-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            background: linear-gradient(180deg, transparent 60%, rgba(238, 195, 115, 0.3) 60%);
+            display: inline;
+        }
+
+        .explanation-text {
+            font-size: 1rem;
+            color: var(--text-dark);
+            line-height: 1.7;
+            text-align: justify;
+        }
+
+        /* ヒント・案内メッセージ */
+        .info-msg {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 20px;
+            background: rgba(44, 37, 35, 0.03);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 1px dashed rgba(44, 37, 35, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">Kotoba<span>Bridge</span></div>
+        <div class="lang-switcher">
+            <button class="lang-btn active" onclick="switchLanguage('en')">English</button>
+            <button class="lang-btn" onclick="switchLanguage('zh')">中文</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="search-section">
+            <div class="search-title" id="search-prompt">検索したい日本語を入力してください</div>
+            <div class="search-box">
+                <input type="text" class="search-input" id="search-input" placeholder="例: よろしくお願いします" value="よろしくお願いします">
+                <button class="search-btn" id="search-btn" onclick="handleSearch()">Search</button>
+            </div>
+            <div class="info-msg" id="info-msg">
+                💡 プロトタイプ用サンプルデータが登録されています。そのまま「Search」を押してください。
+            </div>
+        </div>
+
+        <div class="result-card" id="result-card">
+            <div class="card-image-area">
+                <div class="card-image-placeholder">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12,3C17.5,3 22,6.58 22,11C22,13.13 20.93,15.07 19.18,16.5C19.72,17.43 20.55,18.11 21.5,18.5C19.55,18.5 17.74,17.76 16.3,16.5C15,17.14 13.54,17.5 12,17.5C6.5,17.5 2,13.92 2,11C2,6.58 6.5,3 12,3M12,19.5C13.16,19.5 14.31,19.33 15.4,19C14.15,20.25 12.35,21 10.5,21C9.74,21 8.95,20.84 8.16,20.5C9,20.15 9.71,19.56 10.13,18.77C8.61,18.28 7.3,17.43 6.31,16.33C4.26,16.14 2.5,15.06 1.1,13.56C1,14 1,14.5 1,15C1,18.31 4.13,21 8,21C8.31,21 8.61,21 8.91,21C10.03,21.75 11.36,22.17 12.75,22.17C13.1,22.17 13.44,22.14 13.77,22.1C13.12,21.36 12.44,20.5 12,19.5Z"/>
+                    </svg>
+                    <div style="font-weight: 600;" id="image-label">Situation Visual Preview</div>
+                </div>
+            </div>
+
+            <div class="card-content">
+                <div class="jp-word">
+                    <span id="word-jp">よろしくお願いします</span>
+                    <span class="jp-romaji" id="word-romaji">Yoroshiku onegaishimasu</span>
+                </div>
+
+                <div class="section-label" id="label-translation">Natural Expression</div>
+                <div>
+                    <p class="translation-text" id="text-translation">I'm looking forward to working with you.</p>
+                </div>
+
+                <div class="section-label" id="label-culture">Cultural & Psychological Context</div>
+                <p class="explanation-text" id="text-explanation">
+                    Loading context...
+                </p>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // --- サンプルデータ (辞書オブジェクト) ---
+    const database = {
+        "よろしくお願いします": {
+            romaji: "Yoroshiku onegaishimasu",
+            en: {
+                prompt: "Enter Japanese you want to search...",
+                searchBtn: "Search",
+                labels: {
+                    translation: "Natural Translation / Expression",
+                    culture: "Why say this? Cultural & Psychological Context",
+                    image: "Situation Visual (Anime/Manga style illustration placeholder)"
+                },
+                translation: "“I leave it in your hands / Looking forward to our relationship.”",
+                explanation: "Unlike English, which has specific phrases for specific moments (like 'Nice to meet you' or 'Thank you in advance'), 'Yoroshiku' is a beautiful all-in-one concept rooted in Japan's collective society. It implicitly signals: 'I am about to enter a relationship with you, let's both do our best and maintain harmony.' In anime, when a transfer student joins a class or a protagonist enters a guild, this phrase establishes an unspoken contract of mutual respect."
+            },
+            zh: {
+                prompt: "请输入想要查询的日语...",
+                searchBtn: "搜索",
+                labels: {
+                    translation: "地道的意译 / 表达方式",
+                    culture: "为什么这么说？文化与心理背景解析",
+                    image: "情景概念图（动漫风格插画预留位置）"
+                },
+                translation: "“接下来请多关照 / 拜托您了。”",
+                explanation: "与中文里特定场合的“请多指教”或“麻烦你了”不同，日文的“よろしくお願いします”蕴含了日本和风文化中深层的“集团意识”与“和”的精神。它不仅仅是一句礼貌用语，更是潜台词：“我们将建立某种联系，为了接下来的共同目标，让我们互相体谅、保持和谐吧。”在动漫或文学中，转学生进班级、主角加入新公会时说这句话，代表着一种建立相互信任的隐形契约。"
+            }
+        }
+    };
+
+    // --- 状態管理 (現在の言語と表示データ) ---
+    let currentLang = 'en';
+    let currentQuery = '';
+
+    // UIのテキストを言語に合わせて更新する関数
+    function updateUI() {
+        const inputElement = document.getElementById('search-input');
+        const searchBtn = document.getElementById('search-btn');
+        const searchPrompt = document.getElementById('search-prompt');
+        
+        // 言語に応じたUIテキストの変更
+        if (currentLang === 'en') {
+            searchPrompt.textContent = "Enter Japanese nuance you want to explore";
+            searchBtn.textContent = "Search";
+            inputElement.placeholder = "e.g., よろしくお願いします";
+        } else {
+            searchPrompt.textContent = "输入你想探索的日语音韵与语境";
+            searchBtn.textContent = "搜索";
+            inputElement.placeholder = "例如: よろしくお願いします";
+        }
+
+        // カードが表示されている場合は、カード内の中身も言語切り替え
+        if (currentQuery && database[currentQuery]) {
+            const data = database[currentQuery];
+            const langData = data[currentLang];
+
+            document.getElementById('word-jp').textContent = currentQuery;
+            document.getElementById('word-romaji').textContent = data.romaji;
+            
+            // ラベルの更新
+            document.getElementById('label-translation').textContent = langData.labels.translation;
+            document.getElementById('label-culture').textContent = langData.labels.culture;
+            document.getElementById('image-label').textContent = langData.labels.image;
+
+            // コンテンツの更新
+            document.getElementById('text-translation').textContent = langData.translation;
+            document.getElementById('text-explanation').textContent = langData.explanation;
+        }
+    }
+
+    // 検索ボタン・Enterキーが押された時の処理
+    function handleSearch() {
+        const inputVal = document.getElementById('search-input').value.trim();
+        
+        if (database[inputVal]) {
+            currentQuery = inputVal;
+            const card = document.getElementById('result-card');
+            
+            // カードを表示状態にしてUIを更新
+            card.style.display = 'block';
+            updateUI();
+        } else {
+            alert(currentLang === 'en' ? 
+                "For this prototype, please search 'よろしくお願いします'!" : 
+                "プロトタイプ版では「よろしくお願いします」と入力して検索してください！");
+        }
+    }
+
+    // 言語切り替えタブの制御
+    function switchLanguage(lang) {
+        currentLang = lang;
+        
+        // ボタンのアクティブ状態を切り替え
+        const buttons = document.querySelectorAll('.lang-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        
+        if (lang === 'en') {
+            buttons[0].classList.add('active');
+        } else {
+            buttons[1].classList.add('active');
+        }
+
+        updateUI();
+    }
+
+    // 入力欄でのエンターキー対応
+    document.getElementById('search-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            handleSearch();
+        }
+    });
+
+    // 初期化
+    updateUI();
+</script>
+
+</body>
+</html>
