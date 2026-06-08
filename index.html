@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KotobaBridge - Japanese Nuance Guide</title>
+    <title>KotobaBridge - Japanese Nuance Dictionary</title>
     <style>
         /* --- デザインシステム & 変数 --- */
         :root {
@@ -49,12 +49,20 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* --- ヘッダー・言語切り替え --- */
+        /* --- ヘッダー・可変式言語切り替え --- */
         header {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            gap: 16px;
             align-items: center;
             margin-bottom: 32px;
+        }
+
+        @media (min-width: 480px) {
+            header {
+                flex-direction: row;
+                justify-content: space-between;
+            }
         }
 
         .logo {
@@ -68,11 +76,18 @@
         }
 
         .lang-switcher {
-            background: rgba(203, 75, 82, 0.08);
+            background: rgba(203, 75, 82, 0.06);
             padding: 4px;
             border-radius: 30px;
             display: flex;
             gap: 4px;
+            overflow-x: auto;
+            max-width: 100%;
+            white-space: nowrap;
+        }
+
+        .lang-switcher::-webkit-scrollbar {
+            display: none;
         }
 
         .lang-btn {
@@ -115,6 +130,7 @@
             overflow: hidden;
             border: 2px solid transparent;
             transition: var(--transition);
+            margin-bottom: 12px;
         }
 
         .search-box:focus-within {
@@ -146,13 +162,36 @@
             background-color: #b33940;
         }
 
+        /* 登録単語のヒントタグ */
+        .word-tags {
+            text-align: left;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .word-tag {
+            display: inline-block;
+            background: rgba(44, 37, 35, 0.05);
+            padding: 4px 10px;
+            border-radius: 12px;
+            margin: 4px 2px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .word-tag:hover {
+            background: rgba(203, 75, 82, 0.1);
+            color: var(--primary-color);
+        }
+
         /* --- メイン結果カード --- */
         .result-card {
             background: var(--card-bg);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow);
             overflow: hidden;
-            display: none; /* 初期状態は非表示 */
+            display: none;
             animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -161,7 +200,6 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* ビジュアルイメージエリア */
         .card-image-area {
             height: 240px;
             background-color: #f0eae1;
@@ -172,11 +210,11 @@
             overflow: hidden;
         }
 
-        /* プロトタイプ用の和風プレビュープレースホルダー */
         .card-image-placeholder {
             text-align: center;
             color: var(--text-muted);
             z-index: 2;
+            padding: 0 20px;
         }
 
         .card-image-placeholder svg {
@@ -198,7 +236,6 @@
             right: -20px;
         }
 
-        /* カードコンテンツ */
         .card-content {
             padding: 32px;
         }
@@ -209,6 +246,7 @@
             color: var(--text-dark);
             margin-bottom: 4px;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 12px;
         }
@@ -259,16 +297,18 @@
             text-align: justify;
         }
 
-        /* ヒント・案内メッセージ */
-        .info-msg {
+        /* エラー・見つからない時のメッセージ */
+        .not-found-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 40px;
             text-align: center;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+        .not-found-card p {
             color: var(--text-muted);
-            font-size: 0.95rem;
-            margin-top: 20px;
-            background: rgba(44, 37, 35, 0.03);
-            padding: 16px;
-            border-radius: var(--radius-md);
-            border: 1px dashed rgba(44, 37, 35, 0.1);
+            margin-bottom: 16px;
         }
     </style>
 </head>
@@ -277,22 +317,17 @@
 <div class="container">
     <header>
         <div class="logo">Kotoba<span>Bridge</span></div>
-        <div class="lang-switcher">
-            <button class="lang-btn active" onclick="switchLanguage('en')">English</button>
-            <button class="lang-btn" onclick="switchLanguage('zh')">中文</button>
-        </div>
+        <div class="lang-switcher" id="lang-switcher-container"></div>
     </header>
 
     <main>
         <div class="search-section">
             <div class="search-title" id="search-prompt">検索したい日本語を入力してください</div>
             <div class="search-box">
-                <input type="text" class="search-input" id="search-input" placeholder="例: よろしくお願いします" value="よろしくお願いします">
+                <input type="text" class="search-input" id="search-input" placeholder="例: お疲れ様でした" value="お疲れ様でした">
                 <button class="search-btn" id="search-btn" onclick="handleSearch()">Search</button>
             </div>
-            <div class="info-msg" id="info-msg">
-                💡 プロトタイプ用サンプルデータが登録されています。そのまま「Search」を押してください。
-            </div>
+            <div class="word-tags" id="word-tags-container"></div>
         </div>
 
         <div class="result-card" id="result-card">
@@ -307,139 +342,138 @@
 
             <div class="card-content">
                 <div class="jp-word">
-                    <span id="word-jp">よろしくお願いします</span>
-                    <span class="jp-romaji" id="word-romaji">Yoroshiku onegaishimasu</span>
+                    <span id="word-jp">-</span>
+                    <span class="jp-romaji" id="word-romaji">-</span>
                 </div>
 
                 <div class="section-label" id="label-translation">Natural Expression</div>
                 <div>
-                    <p class="translation-text" id="text-translation">I'm looking forward to working with you.</p>
+                    <p class="translation-text" id="text-translation">-</p>
                 </div>
 
                 <div class="section-label" id="label-culture">Cultural & Psychological Context</div>
-                <p class="explanation-text" id="text-explanation">
-                    Loading context...
-                </p>
+                <p class="explanation-text" id="text-explanation">-</p>
             </div>
+        </div>
+
+        <div class="not-found-card" id="not-found-card">
+            <p id="not-found-text">Sorry, that word is not in our database yet.</p>
         </div>
     </main>
 </div>
 
 <script>
-    // --- サンプルデータ (辞書オブジェクト) ---
-    const database = {
-        "よろしくお願いします": {
-            romaji: "Yoroshiku onegaishimasu",
-            en: {
-                prompt: "Enter Japanese you want to search...",
-                searchBtn: "Search",
-                labels: {
-                    translation: "Natural Translation / Expression",
-                    culture: "Why say this? Cultural & Psychological Context",
-                    image: "Situation Visual (Anime/Manga style illustration placeholder)"
-                },
-                translation: "“I leave it in your hands / Looking forward to our relationship.”",
-                explanation: "Unlike English, which has specific phrases for specific moments (like 'Nice to meet you' or 'Thank you in advance'), 'Yoroshiku' is a beautiful all-in-one concept rooted in Japan's collective society. It implicitly signals: 'I am about to enter a relationship with you, let's both do our best and maintain harmony.' In anime, when a transfer student joins a class or a protagonist enters a guild, this phrase establishes an unspoken contract of mutual respect."
-            },
-            zh: {
-                prompt: "请输入想要查询的日语...",
-                searchBtn: "搜索",
-                labels: {
-                    translation: "地道的意译 / 表达方式",
-                    culture: "为什么这么说？文化与心理背景解析",
-                    image: "情景概念图（动漫风格插画预留位置）"
-                },
-                translation: "“接下来请多关照 / 拜托您了。”",
-                explanation: "与中文里特定场合的“请多指教”或“麻烦你了”不同，日文的“よろしくお願いします”蕴含了日本和风文化中深层的“集团意识”与“和”的精神。它不仅仅是一句礼貌用语，更是潜台词：“我们将建立某种联系，为了接下来的共同目标，让我们互相体谅、保持和谐吧。”在动漫或文学中，转学生进班级、主角加入新公会时说这句话，代表着一种建立相互信任的隐形契约。"
-            }
+    // ==========================================
+    // 1. システム全体の設定と基本共通UIテキスト
+    // ==========================================
+    const availableLanguages = [
+        { code: 'en', name: 'English' },
+        { code: 'zh', name: '中文' },
+        { code: 'ko', name: '한국어' },
+        { code: 'fr', name: 'Français' }
+    ];
+
+    const uiTranslations = {
+        en: {
+            prompt: "Enter Japanese nuance you want to explore",
+            btn: "Search",
+            placeholder: "e.g., お疲れ様でした",
+            notFound: "Sorry, this word is not registered in the database yet.",
+            labelTranslation: "Natural Translation / Expression",
+            labelCulture: "Why say this? Cultural & Psychological Context",
+            labelImage: "Situation Visual (Anime/Manga style placeholder)",
+            tagTitle: "Quick Suggestions: "
+        },
+        zh: {
+            prompt: "输入你想探索的日语音韵与语境",
+            btn: "搜索",
+            placeholder: "例如: お疲れ様でした",
+            notFound: "抱歉，该词汇目前尚未录入数据库。",
+            labelTranslation: "地道的意译 / 表达方式",
+            labelCulture: "为什么这么说？文化与心理背景解析",
+            labelImage: "情景概念图（动漫风格插画预留位置）",
+            tagTitle: "推荐热搜: "
+        },
+        ko: {
+            prompt: "알아보고 싶은 일본어 뉘앙스를 입력하세요",
+            btn: "검색",
+            placeholder: "예: お疲れ様でした",
+            notFound: "죄송합니다. 해당 단어는 아직 데이터베이스에 등록되지 않았습니다.",
+            labelTranslation: "자연스러운 의역 표현",
+            labelCulture: "문화적·심리적 배경 해설",
+            labelImage: "상황 이미지 (애니메이션 스타일 플레이스홀더)",
+            tagTitle: "추천 키워드: "
+        },
+        fr: {
+            prompt: "Entrez la nuance japonaise à explorer",
+            btn: "Chercher",
+            placeholder: "ex: お疲れ様でした",
+            notFound: "Désolé, ce mot n'est pas encore enregistré dans la base de données.",
+            labelTranslation: "Expression / Traduction Naturelle",
+            labelCulture: "Contexte Culturel & Psychologique",
+            labelImage: "Illustration Visuelle (Placeholder style Anime)",
+            tagTitle: "Suggestions : "
         }
     };
 
-    // --- 状態管理 (現在の言語と表示データ) ---
-    let currentLang = 'en';
-    let currentQuery = '';
-
-    // UIのテキストを言語に合わせて更新する関数
-    function updateUI() {
-        const inputElement = document.getElementById('search-input');
-        const searchBtn = document.getElementById('search-btn');
-        const searchPrompt = document.getElementById('search-prompt');
-        
-        // 言語に応じたUIテキストの変更
-        if (currentLang === 'en') {
-            searchPrompt.textContent = "Enter Japanese nuance you want to explore";
-            searchBtn.textContent = "Search";
-            inputElement.placeholder = "e.g., よろしくお願いします";
-        } else {
-            searchPrompt.textContent = "输入你想探索的日语音韵与语境";
-            searchBtn.textContent = "搜索";
-            inputElement.placeholder = "例如: よろしくお願いします";
-        }
-
-        // カードが表示されている場合は、カード内の中身も言語切り替え
-        if (currentQuery && database[currentQuery]) {
-            const data = database[currentQuery];
-            const langData = data[currentLang];
-
-            document.getElementById('word-jp').textContent = currentQuery;
-            document.getElementById('word-romaji').textContent = data.romaji;
-            
-            // ラベルの更新
-            document.getElementById('label-translation').textContent = langData.labels.translation;
-            document.getElementById('label-culture').textContent = langData.labels.culture;
-            document.getElementById('image-label').textContent = langData.labels.image;
-
-            // コンテンツの更新
-            document.getElementById('text-translation').textContent = langData.translation;
-            document.getElementById('text-explanation').textContent = langData.explanation;
-        }
-    }
-
-    // 検索ボタン・Enterキーが押された時の処理
-    function handleSearch() {
-        const inputVal = document.getElementById('search-input').value.trim();
-        
-        if (database[inputVal]) {
-            currentQuery = inputVal;
-            const card = document.getElementById('result-card');
-            
-            // カードを表示状態にしてUIを更新
-            card.style.display = 'block';
-            updateUI();
-        } else {
-            alert(currentLang === 'en' ? 
-                "For this prototype, please search 'よろしくお願いします'!" : 
-                "プロトタイプ版では「よろしくお願いします」と入力して検索してください！");
-        }
-    }
-
-    // 言語切り替えタブの制御
-    function switchLanguage(lang) {
-        currentLang = lang;
-        
-        // ボタンのアクティブ状態を切り替え
-        const buttons = document.querySelectorAll('.lang-btn');
-        buttons.forEach(btn => btn.classList.remove('active'));
-        
-        if (lang === 'en') {
-            buttons[0].classList.add('active');
-        } else {
-            buttons[1].classList.add('active');
-        }
-
-        updateUI();
-    }
-
-    // 入力欄でのエンターキー対応
-    document.getElementById('search-input').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            handleSearch();
-        }
-    });
-
-    // 初期化
-    updateUI();
-</script>
-
-</body>
+    // ==========================================
+    // 2. 実データ：完全に動的拡張可能なオブジェクト構造
+    // ==========================================
+    const database = {
+        "お疲れ様でした": {
+            romaji: "Otsukaresama deshita",
+            languages: {
+                en: {
+                    translation: "“Thank you for your hard work / Good job today.”",
+                    explanation: "Literally meaning 'you look tired (from hard work),' this phrase goes far beyond a simple 'goodbye.' In Japanese corporate and anime culture, it's a vital social glue acknowledging mutual effort. In anime, clubs or work teams say this at the end of the day to collapse emotional barriers and strengthen comradeship, celebrating collective sweat over individual win."
+                },
+                zh: {
+                    translation: "“辛苦了 / 今天辛苦您了。”",
+                    explanation: "字面意思是“您看起来因努力而疲惫”。在日本的职场和动漫文化中，它不仅是一句道别，更是一剂承认彼此付出的重要“社会粘合剂”。在动漫中，社团活动结束或工作团队收工时，大家会一起说这句话。它跨越了上下级的心理隔阂，比起个人的胜利，它更倾向于歌颂集体的汗水与奉献。"
+                },
+                ko: {
+                    translation: "“수고하셨습니다 / 오늘 고생 많으셨어요.”",
+                    explanation: "한국어의 '수고하셨습니다'와 쓰임새가 거의 완벽히 일치합니다. 집단 안에서 서로의 노력과 기여를 인정하는 아름다운 인사말입니다. 애니메이션이나 드라마에서 동아리 활동이 끝나거나 프로젝트를 마친 후 다 함께 이 대사를 외치는 장면은, 팀의 결속력과 유대감을 시각적으로 극대화하는 장치로 자주 사용됩니다."
+                },
+                fr: {
+                    translation: "“Merci pour vos efforts / Beau travail aujourd'hui.”",
+                    explanation: "Signifiant littéralement 'vous êtes fatigué (par l'effort)', cette phrase dépasse le simple 'au revoir'. Dans la culture des animés et des entreprises, c'est un ciment social essentiel. Les clubs ou équipes se le disent en fin de journée pour briser les barrières émotionnelles et renforcer la camaraderie, valorisant l'effort collectif."
+                }
+            }
+        },
+        "ツンデレ": {
+            romaji: "Tsundere",
+            languages: {
+                en: {
+                    translation: "“Cold on the outside, warm on the inside.”",
+                    explanation: "A combination of 'Tsun-tsun' (aloof/harsh) and 'Dere-dere' (lovestruck). It describes a character who acts combative or mean initially but gradually reveals a sweet, vulnerable side. This structural duality reflects the Japanese psychological concept of 'Honne' (true feelings) vs 'Tatemae' (public facade), making the ultimate emotional reveal highly satisfying for audiences."
+                },
+                zh: {
+                    translation: "“傲娇 / 外冷内热。”",
+                    explanation: "由“ツンツン（带刺、冷淡）”和“デレデレ（羞羞答答、撒娇）”组合而成。形容角色起初表现得好斗或刻薄，但逐渐展现出温柔、脆弱的一面。这种双重性完美映射了日本心理学中“本音（真心话）”与“建前（客套话）”的博弈，当傲娇角色最终卸下防备展露真心时，会给观众带来极大的心理满足感。"
+                },
+                ko: {
+                    translation: "“츤데레 / 겉은 차갑고 속은 따뜻함.”",
+                    explanation: "새침하게 퉁명거리는 모양을 뜻하는 '츤츤'과 부끄러워하며 다정하게 구는 모양인 '데레데레'의 합성어입니다. 처음에는 적대적이거나 까칠하게 대하지만, 시간이 지나면서 숨겨진 다정한 본심을 드러내는 캐릭터 유형입니다. 이는 일본 특유의 '혼네(본심)'와 '다테마에(겉치레)' 문화가 서브컬처에 투영된 대표적인 형태입니다."
+                },
+                fr: {
+                    translation: "“Distant et piquant au début, affectueux ensuite.”",
+                    explanation: "Fusion de 'Tsun-tsun' (distant/froid) et 'Dere-dere' (amoureux/tendre). Désigne un personnage d'abord combatif ou désagréable qui révèle ensuite un côté doux. Cette dualité reflète le concept psychologique japonais du 'Honne' (vrais sentiments) face au 'Tatemae' (façade sociale), rendant la révélation affective très puissante."
+                }
+            }
+        },
+        "もののあわれ": {
+            romaji: "Mono no aware",
+            languages: {
+                en: {
+                    translation: "“The beautiful, melancholic awareness of impermanence.”",
+                    explanation: "A classic literary concept deeply rooted in Japanese aesthetics. It is the bittersweet realization that everything beautiful—like cherry blossoms or youth—is transient and will eventually fade. In anime films (like those by Makoto Shinkai or Studio Ghibli), this is visualized through passing trains, falling rain, and seasonal shifts, evoking a profound, nostalgic emotional resonance."
+                },
+                zh: {
+                    translation: "“物哀 / 对物换星移、生命无常的感伤与赞美。”",
+                    explanation: "扎根于日本传统美学的经典文学概念。指看到樱花飘落、青春逝去等世间美好事物时，心中产生的既美丽又带着哀伤的共鸣——感叹美景虽好却转瞬即逝。在诸如新海诚或吉卜力等动画电影中，常常通过疾驰的列车、落雨和四季更替来视觉化这种“物哀”，唤起观众深沉而怀旧的情感共鸣。"
+                },
+                ko: {
+                    translation: "“모노노 아와레 / 덧없음에 동반되는 애틋하고 깊은 정서.”",
+                    explanation: "일본 헤이안 시대 문학에서 정립된 고유의 미학적 개념입니다. 흐드러지게 피었다가 지는 벚꽃처럼, 세상의 모든 아름답고 소중한 것들은 결국 영원하지
 </html>
