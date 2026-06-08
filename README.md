@@ -1,0 +1,2 @@
+# japanese-deep-translation
+日本語を他言語へGoogle翻訳した際、その言語により日本語らしい表現にする機能
